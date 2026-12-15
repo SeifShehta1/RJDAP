@@ -147,6 +147,7 @@ class PacketLog:
     def log(self, direction, msg_type, peer, wid, tid, attempt, nbytes):
         self.w.writerow(["%.6f" % time.time(), direction, NAMES[msg_type],
                          "%s:%s" % peer if peer else "", wid, tid, attempt, nbytes])
+        self.f.flush()
 
     def close(self):
         self.f.flush()
