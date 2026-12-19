@@ -16,8 +16,8 @@ p.add_argument("--difficulty", type=int, default=14)
 p.add_argument("--range-size", type=int, default=200000)
 p.add_argument("--seed", type=int, default=2026)
 p.add_argument("--log-dir", default="results/server")
-# MODIFIED: Default 0.5s prevents false timeouts during heavy CPU load or 150ms delayed ACKs
-p.add_argument("--timeout", type=float, default=0.5)
+# MODIFIED: 2.0s timeout gives workers more time under delayed ACK conditions
+p.add_argument("--timeout", type=float, default=2.0)
 args = p.parse_args()
 
 os.makedirs(args.log_dir, exist_ok=True)
@@ -57,7 +57,12 @@ def dispatch(wid):      # assigns a task to worker
     # MODIFIED: Skip dead/unresponsive workers (not w["alive"]) so crashed nodes don't re-grab tasks
     if w is None or not w["alive"] or w["task"] is not None or not pending or not started:
         return
-    tid = pending.popleft()
+    while pending:
+        tid = pending.popleft()
+        if tid not in done:
+            break
+    else:   
+        return
     attempts[tid] = attempts.get(tid, 0) + 1
     w["task"] = tid
     now = time.time()
@@ -134,7 +139,14 @@ while len(done) < args.tasks:
         else:
             done[tid] = P.RESULT_FMT.unpack(msg["payload"])
             status = P.ACK_ACCEPTED
+
+            try:
+                pending.remove(tid)
+            except ValueError:
+                pass
+
             info = in_flight.pop(tid, None)
+            
             elapsed = round(time.time() - info["sent_at"], 4) if info else 0.0
             # ADDED: Log accepted task distribution record to tasks.csv
             tasks_writer.writerow([tid, wid, attempts.get(tid, 1), elapsed])
