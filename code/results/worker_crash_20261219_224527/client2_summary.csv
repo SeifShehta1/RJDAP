@@ -1,0 +1,2 @@
+worker_id,tasks_executed,compute_time_ms,worker_idle_time_ms,result_retransmissions
+2,337,4036.4,101.5,0
