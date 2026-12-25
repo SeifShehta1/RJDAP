@@ -15,7 +15,7 @@ ap.add_argument("--seed", type=int, default=2026)
 args = ap.parse_args()
 
 here = os.path.dirname(os.path.abspath(__file__))
-code_dir = os.path.join(here, "code")
+code_dir = here
 
 outdir = os.path.join(
     here,
@@ -80,6 +80,16 @@ if not os.path.exists(summary_path):
 with open(summary_path) as f:
     summary = json.load(f)
 
+executed = 0
+
+for path in sorted(glob.glob(
+    os.path.join(outdir, "client*_summary.csv")
+)):
+    with open(path) as f:
+        rows = list(csv.DictReader(f))
+        if rows:
+            executed += int(rows[0]["tasks_executed"])
+
 completed_records = []
 
 if os.path.exists(tasks_path):
@@ -105,6 +115,7 @@ ok = (
     summary["tasks_completed"] == args.tasks
     and len(unique_task_ids) == args.tasks
     and len(completed_records) == args.tasks
+    and executed == args.tasks
 )
 
 print(

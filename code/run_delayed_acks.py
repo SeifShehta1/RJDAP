@@ -99,6 +99,8 @@ print("  %-28s %s" % ("tasks_executed_by_clients", executed))
 ok = (
     summary["tasks_completed"] == args.tasks
     and executed == args.tasks
+    and summary["duplicate_results_dropped"] == 0
+    and summary["reassigned_task_count"] == 0
 )
 
 print("  PASS" if ok else "  FAIL",
